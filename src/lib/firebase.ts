@@ -3,6 +3,7 @@ import {
   getFirestore,
   collection,
   getDocs,
+  getDoc,
   doc,
   setDoc,
   addDoc,
@@ -17,8 +18,8 @@ import {
   uploadBytes,
   getDownloadURL,
 } from "firebase/storage";
-import { Category, Product } from "@/types/database";
-import { INITIAL_CATEGORIES, INITIAL_PRODUCTS } from "./seed-data";
+import { Category, Product, SiteSettings } from "@/types/database";
+import { INITIAL_CATEGORIES, INITIAL_PRODUCTS, DEFAULT_SITE_SETTINGS } from "./seed-data";
 
 export const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "AIzaSyA-nNGEsLYG1sQembENmSoYnWRTz1bx1Ts",
@@ -42,6 +43,7 @@ const STORAGE_KEY_CATEGORIES = "dulzurabox_categories_v2";
 const STORAGE_KEY_PRODUCTS = "dulzurabox_products_v2";
 const STORAGE_KEY_DELETED_CATS = "dulzurabox_deleted_cats_v2";
 const STORAGE_KEY_DELETED_PRODS = "dulzurabox_deleted_prods_v2";
+const STORAGE_KEY_SETTINGS = "dulzurabox_site_settings_v1";
 
 function getDeletedIds(key: string): string[] {
   if (typeof window === "undefined") return [];
@@ -68,7 +70,7 @@ function clearDeletedIds() {
   localStorage.removeItem(STORAGE_KEY_DELETED_PRODS);
 }
 
-function getLocalCategories(): Category[] {
+export function getLocalCategories(): Category[] {
   if (typeof window === "undefined") return INITIAL_CATEGORIES;
   const stored = localStorage.getItem(STORAGE_KEY_CATEGORIES);
   if (stored === null) {
@@ -84,7 +86,7 @@ function getLocalCategories(): Category[] {
   }
 }
 
-function getLocalProducts(): Product[] {
+export function getLocalProducts(): Product[] {
   if (typeof window === "undefined") return INITIAL_PRODUCTS;
   const stored = localStorage.getItem(STORAGE_KEY_PRODUCTS);
   if (stored === null) {
@@ -98,6 +100,57 @@ function getLocalProducts(): Product[] {
   } catch {
     return INITIAL_PRODUCTS;
   }
+}
+
+export function getLocalSiteSettings(): SiteSettings {
+  if (typeof window === "undefined") return DEFAULT_SITE_SETTINGS;
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY_SETTINGS);
+    if (!stored) return DEFAULT_SITE_SETTINGS;
+    return { ...DEFAULT_SITE_SETTINGS, ...JSON.parse(stored) };
+  } catch {
+    return DEFAULT_SITE_SETTINGS;
+  }
+}
+
+// -------------------------------------------------------------------------
+// CONFIGURACIÓN GLOBAL DE LA PÁGINA (FIRESTORE + LOCAL SYNC)
+// -------------------------------------------------------------------------
+export async function getSiteSettings(): Promise<SiteSettings> {
+  try {
+    const docRef = doc(db, "settings", "site");
+    const snap = await getDoc(docRef);
+    if (snap.exists()) {
+      const merged = { ...DEFAULT_SITE_SETTINGS, ...(snap.data() as Partial<SiteSettings>) };
+      if (typeof window !== "undefined") {
+        localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(merged));
+      }
+      return merged;
+    }
+  } catch (err) {
+    console.warn("Usando configuración local para textos del sitio:", err);
+  }
+  return getLocalSiteSettings();
+}
+
+export async function saveSiteSettings(
+  settings: SiteSettings
+): Promise<{ settings: SiteSettings; syncedToCloud: boolean }> {
+  if (typeof window !== "undefined") {
+    localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+  }
+  try {
+    const docRef = doc(db, "settings", "site");
+    await setDoc(docRef, { ...settings, updated_at: new Date().toISOString() }, { merge: true });
+    return { settings, syncedToCloud: true };
+  } catch (err) {
+    console.warn("No se pudo escribir en Firestore settings (guardado local):", err);
+    return { settings, syncedToCloud: false };
+  }
+}
+
+export async function resetSiteSettings(): Promise<{ settings: SiteSettings; syncedToCloud: boolean }> {
+  return saveSiteSettings(DEFAULT_SITE_SETTINGS);
 }
 
 // -------------------------------------------------------------------------
@@ -155,6 +208,10 @@ export async function saveCategory(category: Partial<Category>): Promise<Categor
         slug,
         order_index: category.order_index || 1,
       };
+      // Si era una categoría inicial local (cat-...), la reemplazamos limpiamente
+      if (category.id && category.id.startsWith("cat-")) {
+        addDeletedId(STORAGE_KEY_DELETED_CATS, category.id);
+      }
       syncCategoryLocal(saved);
       return saved;
     }
@@ -268,6 +325,10 @@ export async function saveProduct(product: Partial<Product>): Promise<Product> {
         created_at: new Date().toISOString(),
       });
       const saved = { ...cleanProduct, id: docRef.id };
+      // Si se editó un producto inicial (prod-...), marcamos el ID viejo como reemplazado
+      if (product.id && product.id.startsWith("prod-")) {
+        addDeletedId(STORAGE_KEY_DELETED_PRODS, product.id);
+      }
       syncProductLocal(saved);
       return saved;
     }
@@ -343,6 +404,19 @@ export async function clearAllCatalogData(): Promise<void> {
 }
 
 // -------------------------------------------------------------------------
+// VERIFICACIÓN DE CONEXIÓN DE ESCRITURA EN FIRESTORE
+// -------------------------------------------------------------------------
+export async function checkFirestoreWriteAccess(): Promise<boolean> {
+  try {
+    const testRef = doc(db, "settings", "healthcheck");
+    await setDoc(testRef, { last_check: new Date().toISOString() }, { merge: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// -------------------------------------------------------------------------
 // STORAGE: SUBIDA DE IMÁGENES A FIREBASE STORAGE
 // -------------------------------------------------------------------------
 export async function uploadImage(file: File): Promise<string> {
@@ -380,7 +454,6 @@ export async function seedFirebaseDatabase(): Promise<{ success: boolean; messag
   }
 
   try {
-    // Limpiar anteriores en Firestore para evitar duplicados al restaurar
     const existingProds = await getDocs(collection(db, "products"));
     for (const d of existingProds.docs) {
       await deleteDoc(doc(db, "products", d.id));
@@ -390,7 +463,6 @@ export async function seedFirebaseDatabase(): Promise<{ success: boolean; messag
       await deleteDoc(doc(db, "categories", d.id));
     }
 
-    // 1. Insertar Categorías
     const catMap = new Map<string, string>();
     for (const cat of INITIAL_CATEGORIES) {
       const docRef = await addDoc(collection(db, "categories"), {
@@ -402,7 +474,6 @@ export async function seedFirebaseDatabase(): Promise<{ success: boolean; messag
       catMap.set(cat.id, docRef.id);
     }
 
-    // 2. Insertar Productos
     for (const prod of INITIAL_PRODUCTS) {
       const targetCatId = catMap.get(prod.category_id) || prod.category_id;
       await addDoc(collection(db, "products"), {
@@ -422,9 +493,9 @@ export async function seedFirebaseDatabase(): Promise<{ success: boolean; messag
 
     return {
       success: true,
-      message: "¡Catálogo oficial DulzuraBox restaurado y sincronizado con éxito!",
+      message: "¡Catálogo oficial DulzuraBox restaurado y sincronizado en Firebase Firestore!",
     };
-  } catch (err: any) {
+  } catch {
     return {
       success: true,
       message: "Catálogo oficial restaurado en modo local inmediato.",

@@ -2,14 +2,18 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Lectura pública para el catálogo interactivo de DulzuraBox
+    // Lectura pública para el catálogo interactivo y diseño de DulzuraBox
     match /categories/{categoryId} {
       allow read: if true;
-      allow write: if true; // Para mayor restricción en producción, usar request.auth != null
+      allow write: if true;
     }
     match /products/{productId} {
       allow read: if true;
-      allow write: if true; // Para mayor restricción en producción, usar request.auth != null
+      allow write: if true;
+    }
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if true;
     }
   }
 }

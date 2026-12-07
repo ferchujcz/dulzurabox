@@ -8,33 +8,36 @@ import { ProductCard } from "@/components/ProductCard";
 import { ProductModal } from "@/components/ProductModal";
 import { OrderCartDrawer } from "@/components/OrderCartDrawer";
 import { CatalogSheetsModal } from "@/components/CatalogSheetsModal";
-import { Category, Product, CartItem } from "@/types/database";
-import { getCategories, getProducts } from "@/lib/firebase";
+import { Category, Product, CartItem, SiteSettings } from "@/types/database";
+import {
+  getCategories,
+  getProducts,
+  getSiteSettings,
+  getLocalCategories,
+  getLocalProducts,
+  getLocalSiteSettings,
+} from "@/lib/firebase";
 import {
   Search,
   Heart,
   MessageCircle,
   Gift,
   Sparkles,
-  ShoppingBag,
   MapPin,
   Images,
-  Flame,
-  Camera,
   HelpCircle,
-  CheckCircle2,
-  ArrowRight,
-  SlidersHorizontal,
 } from "lucide-react";
-import Link from "next/link";
 
 export default function HomePage() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
+  // Inicialización inmediata con datos locales/seed para carga instantánea sin parpadeo
+  const [categories, setCategories] = useState<Category[]>(() => getLocalCategories());
+  const [products, setProducts] = useState<Product[]>(() => getLocalProducts());
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(() => getLocalSiteSettings());
+
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   // Carrito de pedido para WhatsApp
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -42,22 +45,32 @@ export default function HomePage() {
   const [isCatalogSheetsOpen, setIsCatalogSheetsOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "543755583767";
+  const whatsappNumber =
+    siteSettings.whatsapp_number ||
+    process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ||
+    "543755583767";
+
+  const igHandle = siteSettings.instagram_handle || "@dulzurabox";
+  const igSlug = igHandle.replace(/^@/, "");
 
   useEffect(() => {
-    async function loadData() {
+    async function syncFromCloud() {
       try {
-        setLoading(true);
-        const [cats, prods] = await Promise.all([getCategories(), getProducts()]);
+        const [cats, prods, settings] = await Promise.all([
+          getCategories(),
+          getProducts(),
+          getSiteSettings(),
+        ]);
         setCategories(cats);
         setProducts(prods);
+        setSiteSettings(settings);
       } catch (err) {
-        console.error("Error al cargar datos:", err);
+        console.error("Error al sincronizar datos:", err);
       } finally {
         setLoading(false);
       }
     }
-    loadData();
+    syncFromCloud();
 
     try {
       const savedCart = localStorage.getItem("dulzurabox_cart");
@@ -135,7 +148,7 @@ export default function HomePage() {
     : "Todas las Colecciones";
 
   return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#fff8fa]">
+    <div className="min-h-screen flex flex-col justify-between bg-[#fff8fa] text-[#3d0c1a]">
       {/* Notificación flotante al agregar al pedido */}
       {toastMessage && (
         <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-[#7A0022] text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-full shadow-2xl border border-white/20 flex items-center gap-2 animate-bounce">
@@ -150,6 +163,7 @@ export default function HomePage() {
           cartCount={totalCartItems}
           onOpenCart={() => setIsCartOpen(true)}
           onOpenCatalogSheets={() => setIsCatalogSheetsOpen(true)}
+          settings={siteSettings}
         />
 
         {/* Sección Principal del Catálogo */}
@@ -158,7 +172,7 @@ export default function HomePage() {
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-7">
             <div>
               <span className="text-xs font-extrabold uppercase tracking-widest text-[#D91B5C]">
-                Catálogo Oficial DulzuraBox
+                Catálogo Oficial {siteSettings.brand_name}
               </span>
               <h2 className="font-display text-2xl sm:text-3xl md:text-4xl font-bold text-[#2b0711] mt-1">
                 {activeCategoryName}
@@ -200,7 +214,7 @@ export default function HomePage() {
             <div className="flex flex-col items-center justify-center py-24 text-[#7A0022]">
               <div className="animate-spin rounded-full h-11 w-11 border-b-3 border-[#7A0022]" />
               <p className="mt-4 font-bold text-sm text-[#6e3043]">
-                Cargando catálogo de DulzuraBox...
+                Cargando catálogo de {siteSettings.brand_name}...
               </p>
             </div>
           ) : filteredProducts.length === 0 ? (
@@ -224,7 +238,7 @@ export default function HomePage() {
                 </button>
                 <a
                   href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-                    "¡Hola DulzuraBox! Quiero consultar por un regalo personalizado en Oberá."
+                    `¡Hola ${siteSettings.brand_name}! Quiero consultar por un regalo personalizado.`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -261,29 +275,27 @@ export default function HomePage() {
               <div className="lg:col-span-8 space-y-3 text-center lg:text-left">
                 <span className="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-md text-pink-100 text-xs font-bold uppercase tracking-wider px-3.5 py-1 rounded-full">
                   <Sparkles className="w-3.5 h-3.5 text-[#ff85a2]" />
-                  <span>Diseñado a tu medida en Oberá</span>
+                  <span>{siteSettings.custom_banner_badge}</span>
                 </span>
                 <h2 className="font-display text-2xl sm:text-3xl md:text-4xl font-bold leading-tight text-white">
-                  ¿Querés personalizar tu caja o ramo desde cero?
+                  {siteSettings.custom_banner_title}
                 </h2>
                 <p className="text-xs sm:text-sm md:text-base text-pink-100/90 leading-relaxed max-w-2xl">
-                  A cualquier <strong>Ramo Hot Wheels</strong>, <strong>DulzuraBox</strong> o{" "}
-                  <strong>Ramo de Golosinas</strong> podés agregarle fotos <strong>Polaroid</strong>,{" "}
-                  cuadros, llaveros, maquillaje, juguetes, picadas saladas o las golosinas que más le gusten. El precio se adapta a lo que elijas agregarle.
+                  {siteSettings.custom_banner_description}
                 </p>
               </div>
 
               <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3 justify-center">
                 <a
                   href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-                    "¡Hola DulzuraBox! ✨ Quiero armar un regalo personalizado a medida en Oberá. ¿Me asesoran?"
+                    `¡Hola ${siteSettings.brand_name}! ✨ Quiero armar un regalo personalizado a medida. ¿Me asesoran?`
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center justify-center gap-2 bg-white hover:bg-pink-50 text-[#7A0022] font-bold py-3.5 px-6 rounded-2xl shadow-lg transition-all hover:scale-[1.02] active:scale-98 text-sm"
                 >
                   <MessageCircle className="w-4 h-4 text-[#16a34a]" />
-                  <span>Cotizar Regalo a Medida</span>
+                  <span>{siteSettings.custom_banner_cta}</span>
                 </a>
 
                 <button
@@ -305,7 +317,7 @@ export default function HomePage() {
                 Compra Simple y Rápida
               </span>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#2b0711] mt-1">
-                ¿Cómo encargar tu DulzuraBox?
+                ¿Cómo encargar tu {siteSettings.brand_name}?
               </h2>
             </div>
 
@@ -342,13 +354,13 @@ export default function HomePage() {
                   Confirmá por WhatsApp
                 </h3>
                 <p className="text-xs sm:text-sm text-[#6e3043] mt-2 leading-relaxed">
-                  Con un clic tu pedido llega listo a nuestro WhatsApp (<strong>+54 3755 583767</strong>) para coordinar el pago y la entrega en <strong>Oberá</strong>.
+                  Con un clic tu pedido llega listo a nuestro WhatsApp para coordinar el pago y la entrega en <strong>Oberá</strong>.
                 </p>
               </div>
             </div>
           </section>
 
-          {/* Sección SEO / GEO Local: Preguntas Frecuentes sobre Regalos en Oberá */}
+          {/* Sección SEO / GEO Local: Preguntas Frecuentes editables */}
           <section
             id="faq"
             className="mt-16 card-boutique p-6 sm:p-10"
@@ -357,7 +369,7 @@ export default function HomePage() {
             <div className="flex flex-col items-center text-center mb-8">
               <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#D91B5C] bg-[#fff0f4] px-3.5 py-1 rounded-full mb-2 border border-[#f8c6d4]">
                 <MapPin className="w-3.5 h-3.5" />
-                <span>Oberá, Misiones</span>
+                <span>{siteSettings.location_badge}</span>
               </span>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#2b0711]">
                 Preguntas Frecuentes
@@ -368,45 +380,17 @@ export default function HomePage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="bg-[#fff8fa] p-5 rounded-2xl border border-[#7A0022]/10">
-                <h3 className="font-display text-sm sm:text-base font-bold text-[#2b0711] flex items-center gap-2">
-                  <Flame className="w-4 h-4 text-[#D91B5C] shrink-0" />
-                  <span>¿Qué incluyen los Ramos de Hot Wheels?</span>
-                </h3>
-                <p className="text-xs sm:text-[13px] text-[#6e3043] mt-2 leading-relaxed">
-                  Contamos con 4 versiones de Ramos Hot Wheels (con 1, 2, 3 o 6 autitos originales) y Cajas DulzuraBox con Hot Wheels. Todos incluyen envoltorio especial, moño y tarjeta dedicada a elección.
-                </p>
-              </div>
-
-              <div className="bg-[#fff8fa] p-5 rounded-2xl border border-[#7A0022]/10">
-                <h3 className="font-display text-sm sm:text-base font-bold text-[#2b0711] flex items-center gap-2">
-                  <Gift className="w-4 h-4 text-[#D91B5C] shrink-0" />
-                  <span>¿Qué traen las Cajas DulzuraBox?</span>
-                </h3>
-                <p className="text-xs sm:text-[13px] text-[#6e3043] mt-2 leading-relaxed">
-                  Tenemos versiones Básica ($14.000), Clásica ($18.000), Premium ($22.000) y Deluxe ($28.000) con chocolates Kinder, Milka, Cofler, Bon o Bon, Sapito, Misky, gomitas ácidas, malvaviscos y bebidas. También armamos cajas saladas o picadas.
-                </p>
-              </div>
-
-              <div className="bg-[#fff8fa] p-5 rounded-2xl border border-[#7A0022]/10">
-                <h3 className="font-display text-sm sm:text-base font-bold text-[#2b0711] flex items-center gap-2">
-                  <Camera className="w-4 h-4 text-[#D91B5C] shrink-0" />
-                  <span>¿Imprimen fotos Polaroid y Cuadros en Oberá?</span>
-                </h3>
-                <p className="text-xs sm:text-[13px] text-[#6e3043] mt-2 leading-relaxed">
-                  ¡Sí! Imprimimos Polaroids individuales ($1.000) y packs: 4 fotos de 10x14,5cm ($3.000), 6 fotos de 7x9cm ($3.500) o 20 fotos de 5x5cm ($5.000). Además preparamos cuadros de 15x21cm ($14.000) y tamaño A4 ($16.000).
-                </p>
-              </div>
-
-              <div className="bg-[#fff8fa] p-5 rounded-2xl border border-[#7A0022]/10">
-                <h3 className="font-display text-sm sm:text-base font-bold text-[#2b0711] flex items-center gap-2">
-                  <HelpCircle className="w-4 h-4 text-[#D91B5C] shrink-0" />
-                  <span>¿Cómo coordino el pago y la entrega?</span>
-                </h3>
-                <p className="text-xs sm:text-[13px] text-[#6e3043] mt-2 leading-relaxed">
-                  Al tocar <strong>&ldquo;Pedir por WhatsApp&rdquo;</strong> o finalizar tu carrito, nos llega el detalle directo al <strong>+54 3755 583767</strong> para que nos envíes tus fotos, el texto de la tarjeta y coordinemos la entrega en Oberá.
-                </p>
-              </div>
+              {siteSettings.faqs.map((faq, idx) => (
+                <div key={idx} className="bg-[#fff8fa] p-5 rounded-2xl border border-[#7A0022]/10">
+                  <h3 className="font-display text-sm sm:text-base font-bold text-[#2b0711] flex items-center gap-2">
+                    <HelpCircle className="w-4 h-4 text-[#D91B5C] shrink-0" />
+                    <span>{faq.question}</span>
+                  </h3>
+                  <p className="text-xs sm:text-[13px] text-[#6e3043] mt-2 leading-relaxed">
+                    {faq.answer}
+                  </p>
+                </div>
+              ))}
             </div>
           </section>
         </main>
@@ -458,12 +442,12 @@ export default function HomePage() {
       {/* Botón Flotante Global de WhatsApp */}
       <a
         href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-          "¡Hola DulzuraBox! ✨ Quiero hacer un pedido personalizado en Oberá."
+          `¡Hola ${siteSettings.brand_name}! ✨ Quiero hacer un pedido personalizado.`
         )}`}
         target="_blank"
         rel="noopener noreferrer"
         className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 bg-[#25D366] hover:bg-[#1fb855] text-white p-3.5 sm:p-4 rounded-full shadow-xl border-2 border-white transition-all duration-300 hover:scale-108 active:scale-95 flex items-center justify-center group"
-        title="Chatear con DulzuraBox por WhatsApp (+54 3755 583767)"
+        title={`Chatear con ${siteSettings.brand_name} por WhatsApp`}
         aria-label="Chatear por WhatsApp"
       >
         <MessageCircle className="w-6 h-6 sm:w-7 sm:h-7 fill-white stroke-none" />
@@ -472,7 +456,7 @@ export default function HomePage() {
         </span>
       </a>
 
-      {/* Pie de Página Elegante */}
+      {/* Pie de Página Elegante (sin enlaces públicos a /admin) */}
       <footer className="mt-16 bg-[#2b0711] text-pink-50 pt-12 pb-24 sm:pb-12 border-t border-[#7A0022]/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 pb-8 border-b border-white/10">
@@ -480,13 +464,13 @@ export default function HomePage() {
               <div className="relative w-44 h-16 mb-3">
                 <Image
                   src="/img/logo.png"
-                  alt="DulzuraBox Logo"
+                  alt={`${siteSettings.brand_name} Logo`}
                   fill
                   className="object-contain object-left"
                 />
               </div>
               <p className="text-xs sm:text-sm text-pink-200/80 leading-relaxed max-w-xs">
-                Regala detalles, no excusas. Regalos personalizados, ramos Hot Wheels, cajas dulces, polaroids y cuadros en Oberá, Misiones.
+                {siteSettings.footer_description}
               </p>
             </div>
 
@@ -495,37 +479,28 @@ export default function HomePage() {
                 Colecciones
               </h3>
               <ul className="space-y-2 text-xs sm:text-sm text-pink-200/80">
-                <li>
-                  <a href="#catalogo" className="hover:text-white transition-colors">
-                    Ramos Edición Hot Wheels
-                  </a>
-                </li>
-                <li>
-                  <a href="#catalogo" className="hover:text-white transition-colors">
-                    Cajas DulzuraBox (Básica a Deluxe)
-                  </a>
-                </li>
-                <li>
-                  <a href="#catalogo" className="hover:text-white transition-colors">
-                    Ramos de Chocolates y Gomitas
-                  </a>
-                </li>
-                <li>
-                  <a href="#catalogo" className="hover:text-white transition-colors">
-                    Fotos Polaroid y Cuadros A4 / 15x21
-                  </a>
-                </li>
+                {categories.map((cat) => (
+                  <li key={cat.id}>
+                    <a
+                      href="#catalogo"
+                      onClick={() => setSelectedCategoryId(cat.id)}
+                      className="hover:text-white transition-colors"
+                    >
+                      {cat.name}
+                    </a>
+                  </li>
+                ))}
               </ul>
             </div>
 
             <div>
               <h3 className="font-display text-sm font-bold text-white uppercase tracking-wider mb-3">
-                Contacto en Oberá
+                Contacto y Envíos
               </h3>
               <div className="space-y-2.5 text-xs sm:text-sm text-pink-200/80">
                 <p className="flex items-center gap-2">
                   <MapPin className="w-4 h-4 text-[#ff85a2] shrink-0" />
-                  <span>Oberá, Misiones, Argentina</span>
+                  <span>{siteSettings.location_badge}</span>
                 </p>
                 <p>
                   <a
@@ -535,17 +510,17 @@ export default function HomePage() {
                     className="inline-flex items-center gap-2 text-white font-bold hover:text-[#ff85a2] transition-colors"
                   >
                     <MessageCircle className="w-4 h-4 text-[#25D366]" />
-                    <span>WhatsApp: +54 3755 583767</span>
+                    <span>WhatsApp: +{whatsappNumber}</span>
                   </a>
                 </p>
                 <p>
                   <a
-                    href="https://www.instagram.com/dulzurabox"
+                    href={`https://www.instagram.com/${igSlug}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-white transition-colors"
                   >
-                    Instagram: @dulzurabox
+                    Instagram: {igHandle}
                   </a>
                 </p>
               </div>
@@ -554,9 +529,9 @@ export default function HomePage() {
 
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between text-xs text-pink-200/60 gap-3">
             <p className="flex items-center gap-1.5">
-              <span>© 2026 DulzuraBox Oberá. Hecho con</span>
+              <span>© 2026 {siteSettings.brand_name}. Hecho con</span>
               <Heart className="w-3.5 h-3.5 fill-[#D91B5C] text-[#D91B5C]" />
-              <span>en Misiones.</span>
+              <span>en Misiones, Argentina.</span>
             </p>
             <div className="flex items-center gap-4">
               <button

@@ -1,6 +1,24 @@
 @import "tailwindcss";
 
+:root {
+  color-scheme: light only;
+  --brand-bg: #fff8fa;
+  --brand-surface: #ffffff;
+  --brand-pink: #ffd1dc;
+  --brand-pink-soft: #ffe4ec;
+  --brand-wine: #7A0022;
+  --brand-rose: #D91B5C;
+  --brand-ink: #3d0c1a;
+}
+
 @layer base {
+  html {
+    color-scheme: light only;
+    background-color: #fff8fa;
+    color: #3d0c1a;
+    -webkit-text-size-adjust: 100%;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     background-color: #fff8fa;
@@ -10,6 +28,23 @@
 
   h1, h2, .font-display {
     font-family: 'Fraunces', Georgia, serif;
+  }
+
+  input, textarea, select {
+    color-scheme: light;
+  }
+}
+
+/* Protección explícita si el celular tiene Modo Oscuro activado */
+@media (prefers-color-scheme: dark) {
+  html, body {
+    background-color: #fff8fa !important;
+    color: #3d0c1a !important;
+  }
+
+  input, textarea, select {
+    background-color: #ffffff;
+    color: #3d0c1a;
   }
 }
 

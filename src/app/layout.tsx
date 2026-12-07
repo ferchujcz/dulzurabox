@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { INITIAL_PRODUCTS } from "@/lib/seed-data";
 
 export const viewport: Viewport = {
   themeColor: "#fff8fa",
+  colorScheme: "light",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -15,28 +17,34 @@ export const metadata: Metadata = {
     template: "%s | DulzuraBox Oberá",
   },
   description:
-    "Boutique de regalos personalizados en Oberá, Misiones. Ramos de Hot Wheels, Cajas DulzuraBox, Ramos de Chocolates y Golosinas, Fotos Polaroid y Cuadros personalizados. ¡Pedí fácil por WhatsApp al +54 3755 583767!",
+    "Tienda #1 de regalos en Oberá, Misiones. Regalos personalizados, ramos de Hot Wheels, cajas dulces DulzuraBox, ramos de chocolates y gomitas, fotos Polaroid y cuadros personalizados. ¡Pedí fácil por WhatsApp al +54 3755 583767!",
   keywords: [
     "regalos obera",
     "regalos en obera",
     "regalos personalizados",
     "regalos personalizados obera",
+    "regalos obera misiones",
     "ramos hot wheels obera",
+    "ramo hot wheels argentina",
     "ramos de golosinas obera",
     "cajas de regalo obera",
+    "cajas dulces obera",
     "dulzurabox",
     "dulzurabox obera",
     "regalos para novios obera",
+    "regalos aniversario obera",
     "fotos polaroid obera",
     "cuadros personalizados obera",
     "desayunos y regalos sorpresa obera misiones",
-    "regalos dulces misiones",
   ],
   authors: [{ name: "DulzuraBox Oberá", url: "https://dulzurabox.com.ar" }],
   creator: "DulzuraBox",
   publisher: "DulzuraBox",
   alternates: {
     canonical: "https://dulzurabox.com.ar",
+    languages: {
+      "es-AR": "https://dulzurabox.com.ar",
+    },
   },
   openGraph: {
     type: "website",
@@ -74,6 +82,8 @@ export const metadata: Metadata = {
     },
   },
   other: {
+    "color-scheme": "light only",
+    "supported-color-schemes": "light",
     "geo.region": "AR-N",
     "geo.placename": "Oberá, Misiones, Argentina",
     "geo.position": "-27.4871;-55.1199",
@@ -84,6 +94,14 @@ export const metadata: Metadata = {
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://dulzurabox.com.ar/#website",
+      url: "https://dulzurabox.com.ar",
+      name: "DulzuraBox Oberá",
+      description: "Catálogo interactivo de regalos personalizados en Oberá, Misiones",
+      inLanguage: "es-AR",
+    },
     {
       "@type": ["LocalBusiness", "Store", "GiftShop"],
       "@id": "https://dulzurabox.com.ar/#store",
@@ -97,6 +115,21 @@ const jsonLd = {
       priceRange: "$$",
       currenciesAccepted: "ARS",
       paymentAccepted: "Efectivo, Transferencia Bancaria, Mercado Pago",
+      openingHoursSpecification: [
+        {
+          "@type": "OpeningHoursSpecification",
+          dayOfWeek: [
+            "Monday",
+            "Tuesday",
+            "Wednesday",
+            "Thursday",
+            "Friday",
+            "Saturday",
+          ],
+          opens: "09:00",
+          closes: "20:00",
+        },
+      ],
       image: [
         "https://dulzurabox.com.ar/img/logo.png",
         "https://dulzurabox.com.ar/img/ramohot.jpg",
@@ -115,20 +148,43 @@ const jsonLd = {
         latitude: -27.4871,
         longitude: -55.1199,
       },
-      areaServed: {
-        "@type": "City",
-        name: "Oberá",
-        containedInPlace: {
+      areaServed: [
+        {
+          "@type": "City",
+          name: "Oberá",
+        },
+        {
           "@type": "AdministrativeArea",
           name: "Misiones",
         },
-      },
+      ],
       sameAs: ["https://www.instagram.com/dulzurabox"],
       contactPoint: {
         "@type": "ContactPoint",
         telephone: "+54-3755-583767",
         contactType: "customer service",
         availableLanguage: "Spanish",
+        areaServed: "AR",
+      },
+      hasOfferCatalog: {
+        "@type": "OfferCatalog",
+        name: "Catálogo Oficial DulzuraBox Oberá",
+        itemListElement: INITIAL_PRODUCTS.slice(0, 12).map((prod) => ({
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Product",
+            name: prod.title,
+            description: prod.description,
+            image: `https://dulzurabox.com.ar${prod.image_url}`,
+            brand: {
+              "@type": "Brand",
+              name: "DulzuraBox",
+            },
+          },
+          price: prod.price,
+          priceCurrency: "ARS",
+          availability: "https://schema.org/InStock",
+        })),
       },
     },
     {
@@ -170,8 +226,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="es-AR" className="scroll-smooth">
+    <html lang="es-AR" className="scroll-smooth" style={{ colorScheme: "light only" }}>
       <head>
+        <meta name="color-scheme" content="light only" />
+        <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
+        <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

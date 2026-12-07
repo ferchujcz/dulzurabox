@@ -1,4 +1,54 @@
-import { Category, Product } from "@/types/database";
+import { Category, Product, SiteSettings } from "@/types/database";
+
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  brand_name: "DulzuraBox",
+  announcement_text: "Entregas y envíos en Oberá, Misiones",
+  announcement_subtext: "Ramos Hot Wheels • Cajas DulzuraBox • Polaroids • Cuadros",
+  location_badge: "Oberá, Misiones, Argentina",
+  hero_badge: "Tienda de Regalos Personalizados • Oberá, Misiones",
+  hero_title: "Detalles únicos hechos a mano para sorprender a quien más querés.",
+  hero_subtitle:
+    "Elegí entre nuestros famosos Ramos de Hot Wheels, Cajas DulzuraBox, Ramos de Golosinas, Fotos Polaroid y Cuadros. Personalizamos tu tarjeta sin cargo.",
+  hero_cta_primary: "Explorar el Catálogo",
+  hero_cta_whatsapp: "Pedir a Medida por WhatsApp",
+  hero_image_main: "/img/ramohot.jpg",
+  hero_image_main_label: "Ramos Hot Wheels",
+  hero_image_top: "/img/ramo.jpg",
+  hero_image_top_label: "Ramos Dulces",
+  hero_image_bottom: "/img/caja.jpg",
+  hero_image_bottom_label: "Cajas DulzuraBox",
+  custom_banner_badge: "Diseñado a tu medida en Oberá",
+  custom_banner_title: "¿Querés personalizar tu caja o ramo desde cero?",
+  custom_banner_description:
+    "A cualquier Ramo Hot Wheels, DulzuraBox o Ramo de Golosinas podés agregarle fotos Polaroid, cuadros, llaveros, maquillaje, juguetes, picadas saladas o las golosinas que más le gusten. El precio se adapta a lo que elijas agregarle.",
+  custom_banner_cta: "Cotizar Regalo a Medida",
+  whatsapp_number: "543755583767",
+  instagram_handle: "@dulzurabox",
+  footer_description:
+    "Regala detalles, no excusas. Regalos personalizados, ramos Hot Wheels, cajas dulces, polaroids y cuadros en Oberá, Misiones.",
+  faqs: [
+    {
+      question: "¿Qué incluyen los Ramos de Hot Wheels?",
+      answer:
+        "Contamos con 4 versiones de Ramos Hot Wheels (con 1, 2, 3 o 6 autitos originales) y Cajas DulzuraBox con Hot Wheels. Todos incluyen envoltorio especial, moño y tarjeta dedicada a elección.",
+    },
+    {
+      question: "¿Qué traen las Cajas DulzuraBox?",
+      answer:
+        "Tenemos versiones Básica ($14.000), Clásica ($18.000), Premium ($22.000) y Deluxe ($28.000) con chocolates Kinder, Milka, Cofler, Bon o Bon, Sapito, Misky, gomitas ácidas, malvaviscos y bebidas. También armamos cajas saladas o picadas.",
+    },
+    {
+      question: "¿Imprimen fotos Polaroid y Cuadros en Oberá?",
+      answer:
+        "¡Sí! Imprimimos Polaroids individuales ($1.000) y packs: 4 fotos de 10x14,5cm ($3.000), 6 fotos de 7x9cm ($3.500) o 20 fotos de 5x5cm ($5.000). Además preparamos cuadros de 15x21cm ($14.000) y tamaño A4 ($16.000).",
+    },
+    {
+      question: "¿Cómo coordino el pago y la entrega?",
+      answer:
+        "Al tocar \"Pedir por WhatsApp\" o finalizar tu carrito, nos llega el detalle directo al +54 3755 583767 para que nos envíes tus fotos, el texto de la tarjeta y coordinemos la entrega en Oberá.",
+    },
+  ],
+};
 
 export const INITIAL_CATEGORIES: Category[] = [
   {

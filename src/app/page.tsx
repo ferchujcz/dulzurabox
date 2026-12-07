@@ -566,9 +566,14 @@ export default function HomePage() {
                 Ver Láminas Oficiales
               </button>
               <span>•</span>
-              <Link href="/admin" className="hover:text-white transition-colors font-semibold">
-                Administración
-              </Link>
+              <a
+                href={`https://wa.me/${whatsappNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-white transition-colors font-semibold"
+              >
+                WhatsApp Directo
+              </a>
             </div>
           </div>
         </div>

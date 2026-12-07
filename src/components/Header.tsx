@@ -6,7 +6,6 @@ import Link from "next/link";
 import { Sparkle } from "./Sparkle";
 import {
   MessageCircle,
-  Lock,
   MapPin,
   ShoppingBag,
   Images,
@@ -50,15 +49,6 @@ export function Header({ cartCount = 0, onOpenCart, onOpenCatalogSheets }: Heade
             >
               <span>@dulzurabox</span>
             </a>
-            <span className="opacity-30">|</span>
-            <Link
-              href="/admin"
-              className="hover:text-white transition-colors inline-flex items-center gap-1 text-pink-200/90"
-              title="Panel de Administración"
-            >
-              <Lock className="w-3 h-3" />
-              <span>Admin</span>
-            </Link>
           </div>
         </div>
       </div>
